@@ -38,13 +38,31 @@ $default_language = (defined('DEFAULT_LANGUAGE') && in_array(DEFAULT_LANGUAGE, $
 // Hilfsfunktionen: Validierung/Sanitizing
 // ==========================================================================
 if (!function_exists('bx_ticker_json_response')) {
-  function bx_ticker_json_response($success, $message = '', $extra = array()) {
+  function bx_ticker_json_response(bool $success, string $message = '', array $extra = array()): void {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(array_merge(array('success' => $success, 'message' => $message), $extra));
     exit;
   }
 
-  function bx_ticker_clamp_number($value, $min, $max, $default, $decimals = 2) {
+  /**
+   * @return mixed
+   */
+  function bx_ticker_db_query_checked(string $query) {
+    $result = xtc_db_query($query);
+    if ($result === false) {
+      throw new \RuntimeException('database query failed');
+    }
+    return $result;
+  }
+
+  /**
+   * @param mixed $value
+   * @param int|float $min
+   * @param int|float $max
+   * @param int|float $default
+   * @return int|float
+   */
+  function bx_ticker_clamp_number($value, $min, $max, $default, int $decimals = 2) {
     if (!is_numeric($value)) {
       return $default;
     }
@@ -53,21 +71,28 @@ if (!function_exists('bx_ticker_json_response')) {
     return round($value, $decimals);
   }
 
-  function bx_ticker_hex_color($value, $default) {
+  /** @param mixed $value */
+  function bx_ticker_hex_color($value, string $default): string {
     $value = trim((string)$value);
     return preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtolower($value) : $default;
   }
 
-  function bx_ticker_choice($value, array $allowed, $default) {
+  /**
+   * @param mixed $value
+   * @param string[] $allowed
+   */
+  function bx_ticker_choice($value, array $allowed, string $default): string {
     return in_array($value, $allowed, true) ? $value : $default;
   }
 
-  function bx_ticker_sanitize_text($value, $max_length = 255) {
+  /** @param mixed $value */
+  function bx_ticker_sanitize_text($value, int $max_length = 255): string {
     $value = trim(strip_tags((string)$value));
     return function_exists('mb_substr') ? mb_substr($value, 0, $max_length) : substr($value, 0, $max_length);
   }
 
-  function bx_ticker_sanitize_link($value) {
+  /** @param mixed $value */
+  function bx_ticker_sanitize_link($value): string {
     $value = trim((string)$value);
     if ($value === '') {
       return '';
@@ -76,7 +101,8 @@ if (!function_exists('bx_ticker_json_response')) {
     return preg_match('#^(https?://|/)#i', $value) ? substr($value, 0, 255) : '';
   }
 
-  function bx_ticker_sanitize_date($value) {
+  /** @param mixed $value */
+  function bx_ticker_sanitize_date($value): ?string {
     $value = trim((string)$value);
     if ($value === '' || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) {
       return null;
@@ -103,7 +129,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
 
   $configuration_input = is_array($payload['configuration'] ?? null) ? $payload['configuration'] : array();
   $label_input         = is_array($payload['label'] ?? null) ? $payload['label'] : array();
-  $items_input          = is_array($payload['bx_ticker_items'] ?? null) ? array_slice($payload['bx_ticker_items'], 0, 100) : array();
+  if (!isset($payload['bx_ticker_items']) || !is_array($payload['bx_ticker_items'])) {
+    bx_ticker_json_response(false, 'invalid_items');
+  }
+  $items_input = $payload['bx_ticker_items'];
+  if (count($items_input) > 100) {
+    bx_ticker_json_response(false, 'too_many_items');
+  }
 
   // ---- Konfigurationswerte validieren (Whitelists/Bereiche wie im Admin-UI) ----
   $config_values = array(
@@ -120,9 +152,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
     'BX_TICKER_DIRECTION'    => bx_ticker_choice($configuration_input['BX_TICKER_DIRECTION'] ?? null, array('left', 'right'), 'left'),
     'BX_TICKER_POSITION'     => bx_ticker_choice($configuration_input['BX_TICKER_POSITION'] ?? null, array('top', 'bottom'), 'top'),
     'BX_TICKER_TYPE'         => bx_ticker_choice($configuration_input['BX_TICKER_TYPE'] ?? null, array('standard', 'smarty'), 'standard'),
-    'BX_TICKER_COLOR_BG'     => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_BG'] ?? null, '#ffffff'),
-    'BX_TICKER_COLOR_TEXT'   => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_TEXT'] ?? null, '#14181f'),
-    'BX_TICKER_COLOR_ACCENT' => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_ACCENT'] ?? null, '#e5322d'),
+    'BX_TICKER_COLOR_BG'     => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_BG'] ?? null, '#af417e'),
+    'BX_TICKER_COLOR_TEXT'   => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_TEXT'] ?? null, '#ffffff'),
+    'BX_TICKER_COLOR_ACCENT' => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_ACCENT'] ?? null, '#13dd35'),
     'BX_TICKER_COLOR_LINE'   => bx_ticker_hex_color($configuration_input['BX_TICKER_COLOR_LINE'] ?? null, '#dfe4ea'),
   );
 
@@ -134,9 +166,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
 
   // ---- Meldungen validieren ----
   $sanitized_items = array();
+  $submitted_ids = array();
   foreach ($items_input as $item_input) {
-    if (!is_array($item_input)) {
-      continue;
+    if (!is_array($item_input) || !array_key_exists('id', $item_input)) {
+      bx_ticker_json_response(false, 'invalid_items');
+    }
+    $item_id = $item_input['id'] ?? null;
+    if ($item_id !== null) {
+      if (!is_int($item_id) || $item_id < 1 || $item_id > 4294967295 || isset($submitted_ids[$item_id])) {
+        bx_ticker_json_response(false, 'invalid_item_id');
+      }
+      $submitted_ids[$item_id] = true;
     }
     $item_text = is_array($item_input['text'] ?? null) ? $item_input['text'] : array();
     $sanitized_text = array();
@@ -146,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
     }
 
     $sanitized_items[] = array(
+      'id'     => $item_id,
       'active' => !empty($item_input['active']),
       'link'   => bx_ticker_sanitize_link($item_input['link'] ?? ''),
       'target' => bx_ticker_choice($item_input['target'] ?? null, array('_self', '_blank'), '_self'),
@@ -156,54 +197,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
   }
 
   // ---- Schreiben (in einer Transaktion) ----
-  xtc_db_query("BEGIN TRANSACTION");
   try {
+    bx_ticker_db_query_checked("BEGIN TRANSACTION");
     foreach ($config_values as $config_key => $config_value) {
-      xtc_db_query("UPDATE " . TABLE_CONFIGURATION . "
+      bx_ticker_db_query_checked("UPDATE " . TABLE_CONFIGURATION . "
                        SET configuration_value = '" . xtc_db_input($config_value) . "', last_modified = now()
                      WHERE configuration_key = '" . xtc_db_input($config_key) . "'");
     }
 
     foreach ($languages as $language) {
       $label_text = $sanitized_label[$language['code']];
-      xtc_db_query("UPDATE bx_ticker_label
-                       SET bx_ticker_label = '" . xtc_db_input($label_text) . "'
-                     WHERE bx_ticker_language_id = '" . (int)$language['languages_id'] . "'");
-      if (xtc_db_affected_rows() === 0) {
-        xtc_db_query("INSERT INTO bx_ticker_label (bx_ticker_language_id, bx_ticker_label)
-                           VALUES ('" . (int)$language['languages_id'] . "', '" . xtc_db_input($label_text) . "')");
-      }
+      bx_ticker_db_query_checked("INSERT INTO bx_ticker_label (bx_ticker_language_id, bx_ticker_label)
+                                      VALUES ('" . (int)$language['languages_id'] . "', '" . xtc_db_input($label_text) . "')
+                             ON DUPLICATE KEY UPDATE bx_ticker_label = VALUES(bx_ticker_label)");
     }
 
-    // Meldungen komplett ersetzen (Reihenfolge kommt 1:1 aus dem Array).
-    // ON DELETE CASCADE räumt bx_ticker_items_description automatisch mit auf.
-    xtc_db_query("DELETE FROM bx_ticker_items");
+    $existing_ids = array();
+    $existing_items_query = bx_ticker_db_query_checked("SELECT bx_ticker_items_id FROM bx_ticker_items FOR UPDATE");
+    while ($existing_item = xtc_db_fetch_array($existing_items_query)) {
+      $existing_ids[(int)$existing_item['bx_ticker_items_id']] = true;
+    }
+    if (array_diff_key($submitted_ids, $existing_ids)) {
+      xtc_db_query("ROLLBACK");
+      bx_ticker_json_response(false, 'invalid_item_id');
+    }
 
+    $removed_ids = array_keys(array_diff_key($existing_ids, $submitted_ids));
+    if ($removed_ids) {
+      bx_ticker_db_query_checked("DELETE FROM bx_ticker_items WHERE bx_ticker_items_id IN (" . implode(',', $removed_ids) . ")");
+    }
+
+    $saved_item_ids = array();
     foreach ($sanitized_items as $sort_index => $item) {
-      xtc_db_query("INSERT INTO bx_ticker_items (bx_ticker_sort_order, bx_ticker_status, bx_ticker_link, bx_ticker_link_target, bx_ticker_date_from, bx_ticker_date_to)
-                         VALUES ('" . (int)($sort_index + 1) . "',
-                                 '" . ($item['active'] ? 1 : 0) . "',
-                                 '" . xtc_db_input($item['link']) . "',
-                 '" . xtc_db_input($item['target']) . "',
-                                 " . ($item['from'] !== null ? "'" . xtc_db_input($item['from']) . "'" : "NULL") . ",
-                                 " . ($item['to'] !== null ? "'" . xtc_db_input($item['to']) . "'" : "NULL") . ")");
-      $new_item_id = xtc_db_insert_id();
+      $item_values = array(
+        'bx_ticker_sort_order' => "'" . (int)($sort_index + 1) . "'",
+        'bx_ticker_status' => "'" . ($item['active'] ? 1 : 0) . "'",
+        'bx_ticker_link' => "'" . xtc_db_input($item['link']) . "'",
+        'bx_ticker_link_target' => "'" . xtc_db_input($item['target']) . "'",
+        'bx_ticker_date_from' => $item['from'] !== null ? "'" . xtc_db_input($item['from']) . "'" : 'NULL',
+        'bx_ticker_date_to' => $item['to'] !== null ? "'" . xtc_db_input($item['to']) . "'" : 'NULL',
+      );
+      if ($item['id'] === null) {
+        bx_ticker_db_query_checked("INSERT INTO bx_ticker_items (" . implode(', ', array_keys($item_values)) . ")
+                           VALUES (" . implode(', ', $item_values) . ")");
+        $item_id = (int)xtc_db_insert_id();
+      } else {
+        $item_id = $item['id'];
+        $assignments = array();
+        foreach ($item_values as $column => $value) {
+          $assignments[] = $column . ' = ' . $value;
+        }
+        bx_ticker_db_query_checked("UPDATE bx_ticker_items SET " . implode(', ', $assignments) . "
+                       WHERE bx_ticker_items_id = " . $item_id);
+      }
+      $saved_item_ids[] = $item_id;
 
       foreach ($languages as $language) {
         $item_text = $item['text'][$language['code']];
-        xtc_db_query("INSERT INTO bx_ticker_items_description (bx_ticker_items_id, bx_ticker_language_id, bx_ticker_text)
-                           VALUES ('" . (int)$new_item_id . "', '" . (int)$language['languages_id'] . "', '" . xtc_db_input($item_text) . "')");
+        bx_ticker_db_query_checked("INSERT INTO bx_ticker_items_description (bx_ticker_items_id, bx_ticker_language_id, bx_ticker_text)
+                           VALUES ('" . $item_id . "', '" . (int)$language['languages_id'] . "', '" . xtc_db_input($item_text) . "')
+                  ON DUPLICATE KEY UPDATE bx_ticker_text = VALUES(bx_ticker_text)");
       }
     }
 
-    xtc_db_query("COMMIT");
+    bx_ticker_db_query_checked("COMMIT");
   } catch (\Throwable $exception) {
     xtc_db_query("ROLLBACK");
     trigger_error('bx_modified_ticker save failed: ' . $exception->getMessage(), E_USER_WARNING);
     bx_ticker_json_response(false, 'database_error');
   }
 
-  bx_ticker_json_response(true, 'saved');
+  bx_ticker_json_response(true, 'saved', array('item_ids' => $saved_item_ids));
 }
 
 // ==========================================================================
@@ -223,9 +287,9 @@ $bx_settings = array(
   'type'   => defined('BX_TICKER_TYPE') ? BX_TICKER_TYPE : 'standard',
   'font'   => defined('BX_TICKER_FONT_FAMILY') ? BX_TICKER_FONT_FAMILY : 'inherit',
   'weight' => defined('BX_TICKER_FONT_WEIGHT') ? BX_TICKER_FONT_WEIGHT : '400',
-  'bg'     => defined('BX_TICKER_COLOR_BG') ? BX_TICKER_COLOR_BG : '#ffffff',
-  'ink'    => defined('BX_TICKER_COLOR_TEXT') ? BX_TICKER_COLOR_TEXT : '#14181f',
-  'accent' => defined('BX_TICKER_COLOR_ACCENT') ? BX_TICKER_COLOR_ACCENT : '#e5322d',
+  'bg'     => defined('BX_TICKER_COLOR_BG') ? BX_TICKER_COLOR_BG : '#af417e',
+  'ink'    => defined('BX_TICKER_COLOR_TEXT') ? BX_TICKER_COLOR_TEXT : '#ffffff',
+  'accent' => defined('BX_TICKER_COLOR_ACCENT') ? BX_TICKER_COLOR_ACCENT : '#13dd35',
   'line'   => defined('BX_TICKER_COLOR_LINE') ? BX_TICKER_COLOR_LINE : '#dfe4ea',
 );
 
@@ -241,6 +305,7 @@ $bx_items = array();
 $items_query = xtc_db_query("SELECT * FROM bx_ticker_items ORDER BY bx_ticker_sort_order, bx_ticker_items_id");
 while ($item_row = xtc_db_fetch_array($items_query)) {
   $bx_items[$item_row['bx_ticker_items_id']] = array(
+    'id'     => (int)$item_row['bx_ticker_items_id'],
     'active' => $item_row['bx_ticker_status'] == 1,
     'link'   => $item_row['bx_ticker_link'],
     'target' => in_array($item_row['bx_ticker_link_target'] ?? '_self', array('_self', '_blank'), true) ? $item_row['bx_ticker_link_target'] : '_self',
@@ -347,7 +412,13 @@ $messageStack->output();
                   <span><?php echo MODULE_BX_MODIFIED_TICKER_HOVER; ?></span>
                   <input class="bxa-sw" type="checkbox" data-k="pause">
                 </div>
-                
+
+                <h3><?php echo MODULE_BX_MODIFIED_TICKER_DIR; ?></h3>
+                <div class="bxa-seg" data-seg="dir">
+                  <button data-v="left"><?php echo MODULE_BX_MODIFIED_TICKER_LEFT; ?></button>
+                  <button data-v="right"><?php echo MODULE_BX_MODIFIED_TICKER_RIGHT; ?></button>
+                </div>
+
                 <h3><?php echo MODULE_BX_MODIFIED_TICKER_TYPE; ?></h3>
                 <div class="bxa-seg" data-seg="type">
                   <button data-v="standard"><?php echo MODULE_BX_MODIFIED_TICKER_STANDARD; ?></button>
@@ -393,7 +464,7 @@ $messageStack->output();
                 <details><summary><?php echo MODULE_BX_MODIFIED_TICKER_HINT_JSON; ?></summary><pre id="bxa-json"></pre></details>
               </section>
             </div>
-            <div id="bxa-toast" role="status">Gespeichert (Prototyp)</div>
+            <div id="bxa-toast" role="status"></div>
             </div> <!-- .bxa-body -->
 
           </article> <!-- bx-panel -->

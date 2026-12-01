@@ -31,13 +31,25 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
         }
 
         if (!self::acquireMigrationLock()) {
-            return;
+            throw new RuntimeException(
+                'Datenbankmigration konnte nicht gestartet werden: Migrationssperre ist belegt.'
+            );
         }
         try {
             self::migratePendingUnlocked();
             self::removeFailureMarker();
         } catch (Throwable $exception) {
-            self::recordFailure($exception);
+            try {
+                self::recordFailure($exception);
+            } catch (Throwable $cacheException) {
+                throw new RuntimeException(
+                    'Migration fehlgeschlagen: ' . $exception->getMessage()
+                    . ' Zusätzlich konnte der Fehler-Cache nicht aktualisiert werden: '
+                    . $cacheException->getMessage(),
+                    0,
+                    $exception
+                );
+            }
             throw $exception;
         } finally {
             self::releaseMigrationLock();
@@ -72,28 +84,17 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
 
         // Tabellen: Falls Spalten fehlen (Upgrade von < 1.3.0)
         if (!self::columnExists('bx_ticker_items', 'bx_ticker_link_target')) {
-            xtc_db_query(
+            $result = xtc_db_query(
                 "ALTER TABLE " . self::quoteIdentifier('bx_ticker_items')
                 . " ADD COLUMN bx_ticker_link_target varchar(10) NOT NULL DEFAULT '_self' AFTER bx_ticker_link"
             );
+            if ($result === false) {
+                throw new RuntimeException(
+                    'Migration 1.3.0: Spalte bx_ticker_link_target konnte nicht angelegt werden.'
+                );
+            }
         }
 
-        // Schema-Version Eintrag in Config (falls nicht durch install() gesetzt)
-        if (!self::configurationExists(self::STORED_SCHEMA_KEY)) {
-            $groupId = self::findConfigurationGroupId();
-            $sortOrder = self::nextConfigurationSortOrder($groupId);
-            xtc_db_query(
-                "INSERT INTO " . TABLE_CONFIGURATION . "
-                 (configuration_key, configuration_value, configuration_group_id, sort_order, date_added)
-                 VALUES (
-                    '" . xtc_db_input(self::STORED_SCHEMA_KEY) . "',
-                    '" . xtc_db_input(self::SCHEMA_VERSION) . "',
-                    " . $groupId . ",
-                    " . $sortOrder . ",
-                    NOW()
-                 )"
-            );
-        }
     }
 
     private static function ensureAdminAccessColumn(): void
@@ -114,10 +115,66 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
         }
     }
 
+    private static function readStoredSchemaVersion(): string
+    {
+        $query = xtc_db_query(
+            "SELECT configuration_value
+             FROM " . TABLE_CONFIGURATION . "
+             WHERE configuration_key = '" . xtc_db_input(self::STORED_SCHEMA_KEY) . "'
+             LIMIT 1"
+        );
+        if (!$query || xtc_db_num_rows($query) < 1) {
+            return '0.0.0';
+        }
+        $row = xtc_db_fetch_array($query);
+        $version = trim((string) ($row['configuration_value'] ?? ''));
+        return $version !== '' ? $version : '0.0.0';
+    }
+
+    private static function writeStoredSchemaVersion(string $version): void
+    {
+        $query = xtc_db_query(
+            "SELECT configuration_id
+             FROM " . TABLE_CONFIGURATION . "
+             WHERE configuration_key = '" . xtc_db_input(self::STORED_SCHEMA_KEY) . "'
+             LIMIT 1"
+        );
+
+        if ($query && xtc_db_num_rows($query) > 0) {
+            $result = xtc_db_query(
+                "UPDATE " . TABLE_CONFIGURATION . "
+                 SET configuration_value = '" . xtc_db_input($version) . "',
+                     last_modified = NOW()
+                 WHERE configuration_key = '" . xtc_db_input(self::STORED_SCHEMA_KEY) . "'"
+            );
+            if ($result === false) {
+                throw new RuntimeException('Der gespeicherte Schemaschritt konnte nicht aktualisiert werden.');
+            }
+            return;
+        }
+
+        $groupId = self::findConfigurationGroupId();
+        $sortOrder = self::nextConfigurationSortOrder($groupId);
+        $result = xtc_db_query(
+            "INSERT INTO " . TABLE_CONFIGURATION . "
+             (configuration_key, configuration_value, configuration_group_id, sort_order, date_added)
+             VALUES (
+                '" . xtc_db_input(self::STORED_SCHEMA_KEY) . "',
+                '" . xtc_db_input($version) . "',
+                " . $groupId . ",
+                " . $sortOrder . ",
+                NOW()
+             )"
+        );
+        if ($result === false) {
+            throw new RuntimeException('Der gespeicherte Schemaschritt konnte nicht angelegt werden.');
+        }
+    }
+
     private static function findConfigurationGroupId(): int
     {
         foreach (array(
-            'MODULE_BX_MODIFIED_TICKER_CONFIG_ID',
+            'MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID',
             'MODULE_BX_MODIFIED_TICKER_STATUS',
         ) as $key) {
             $query = xtc_db_query(
@@ -130,7 +187,7 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
                 continue;
             }
             $row = xtc_db_fetch_array($query);
-            $value = $key === 'MODULE_BX_MODIFIED_TICKER_CONFIG_ID'
+            $value = $key === 'MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID'
                 ? ($row['configuration_value'] ?? '')
                 : ($row['configuration_group_id'] ?? '');
             if ((int) $value > 0) {
@@ -162,40 +219,66 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
         if (!is_file($path)) {
             return true;
         }
-        return time() - (int) filemtime($path) >= self::FAILURE_CACHE_SECONDS;
+        $modifiedAt = filemtime($path);
+        if ($modifiedAt === false) {
+            throw new RuntimeException(
+                'Der Änderungszeitpunkt des Migrations-Fehler-Caches konnte nicht gelesen werden.'
+            );
+        }
+        return time() - $modifiedAt >= self::FAILURE_CACHE_SECONDS;
     }
 
     private static function recordFailure(Throwable $exception): void
     {
         $path = self::failureMarkerPath();
         $directory = dirname($path);
-        if (!is_dir($directory)) {
-            @mkdir($directory, 0700, true);
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new RuntimeException(
+                'Das Fehlerverzeichnis für die Datenbankmigration konnte nicht angelegt werden: '
+                . $directory
+            );
         }
         $htaccess = $directory . '/.htaccess';
         if (!is_file($htaccess)) {
-            @file_put_contents(
+            $written = file_put_contents(
                 $htaccess,
                 "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
                 . "<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
                 LOCK_EX
             );
+            if ($written === false) {
+                throw new RuntimeException(
+                    'Die Zugriffsregel für das Migrations-Fehlerverzeichnis konnte nicht geschrieben werden.'
+                );
+            }
         }
-        @file_put_contents(
-            $path,
-            json_encode([
-                'time' => time(),
-                'error' => $exception->getMessage(),
-            ], JSON_UNESCAPED_UNICODE) ?: '',
-            LOCK_EX
-        );
+        $encoded = json_encode([
+            'time' => time(),
+            'error' => $exception->getMessage(),
+        ], JSON_UNESCAPED_UNICODE);
+        if ($encoded === false) {
+            throw new RuntimeException(
+                'Der Migrationsfehler konnte nicht in JSON kodiert werden.'
+            );
+        }
+        $written = file_put_contents($path, $encoded, LOCK_EX);
+        if ($written === false) {
+            throw new RuntimeException(
+                'Der Migrationsfehler konnte nicht im Fehler-Cache gespeichert werden.'
+            );
+        }
     }
 
     private static function removeFailureMarker(): void
     {
         $path = self::failureMarkerPath();
         if (is_file($path)) {
-            @unlink($path);
+            $removed = unlink($path);
+            if (!$removed) {
+                throw new RuntimeException(
+                    'Der veraltete Migrations-Fehler-Cache konnte nicht entfernt werden.'
+                );
+            }
         }
     }
 
@@ -205,12 +288,16 @@ final class BxModifiedTickerMigrations extends BxModuleMigration
         if (!is_file($path)) {
             return null;
         }
-        $data = json_decode((string) file_get_contents($path), true);
+        $contents = file_get_contents($path);
+        if ($contents === false) {
+            throw new RuntimeException('Der Migrations-Fehler-Cache konnte nicht gelesen werden.');
+        }
+        $data = json_decode($contents, true);
         if (
             !is_array($data)
             || !isset($data['time'], $data['error'])
         ) {
-            return null;
+            throw new RuntimeException('Der Migrations-Fehler-Cache ist ungültig.');
         }
         return [
             'time' => (int) $data['time'],

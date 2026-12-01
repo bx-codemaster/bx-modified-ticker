@@ -7,7 +7,7 @@
  *
  * @package    BX Modified Ticker
  * @subpackage JavaScript
- * @version    1.0.0
+ * @version    1.4.0
  * @author     benax
  * @copyright  2006-2026 benax
  * @license    GNU GPL v2.0
@@ -51,6 +51,7 @@ if ( defined('MODULE_BX_MODIFIED_TICKER_STATUS') &&
       'bx_txt_saving' => MODULE_BX_MODIFIED_TICKER_SAVING,
       'bx_txt_saved' => MODULE_BX_MODIFIED_TICKER_SAVED,
       'bx_txt_save_error' => MODULE_BX_MODIFIED_TICKER_SAVE_ERROR,
+      'bx_txt_too_many_items' => MODULE_BX_MODIFIED_TICKER_TOO_MANY_ITEMS,
     ];
 
 ?>
@@ -186,7 +187,7 @@ function render() {
     .map(item => `
       <li>${item.link ? `<a href="#"${item.target === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(getLocalizedText(item.text))}</a>` : escapeHtml(getLocalizedText(item.text))}</li>
     `)
-    .join('') || '<li>' + I18n.bx_txt_no_active_message + '</li>';
+    .join('') || '<li>' + escapeHtml(I18n.bx_txt_no_active_message) + '</li>';
 
   tickerElement.innerHTML = `
     <div class="bx-ticker-label">${escapeHtml(getLocalizedText(tickerState.label))}</div>
@@ -409,6 +410,7 @@ messageListElement.addEventListener('keydown', event => {
 
 querySelector('#bxa-add').onclick = () => {
   tickerState.items.push({
+    id: null,
     active: true,
     link: '',
     target: '_self',
@@ -432,8 +434,14 @@ function showToast(message, isError) {
 }
 
 saveButton.onclick = async () => {
+  if (tickerState.items.length > 100) {
+    showToast(I18n.bx_txt_too_many_items, true);
+    return;
+  }
+
   const csrfFieldName = saveButton.dataset.csrfName;
   const csrfFieldValue = saveButton.dataset.csrfValue;
+  const savedItems = tickerState.items.slice();
 
   const body = new URLSearchParams();
   body.set('bx_ticker_action', 'save');
@@ -460,10 +468,16 @@ saveButton.onclick = async () => {
       result = null;
     }
 
-    if (response.ok && result && result.success) {
+    if (response.ok && result && result.success && Array.isArray(result.item_ids)
+        && result.item_ids.length === savedItems.length
+        && new Set(result.item_ids).size === savedItems.length
+        && result.item_ids.every((id, index) => Number.isInteger(id) && id > 0
+          && (savedItems[index].id === null || savedItems[index].id === id))) {
+      savedItems.forEach((item, index) => { item.id = result.item_ids[index]; });
+      updateJsonPreview();
       showToast(I18n.bx_txt_saved || 'OK', false);
     } else {
-      showToast(I18n.bx_txt_save_error || 'Error', true);
+      showToast(result && result.message === 'too_many_items' ? I18n.bx_txt_too_many_items : I18n.bx_txt_save_error || 'Error', true);
     }
   } catch (networkError) {
     showToast(I18n.bx_txt_save_error || 'Error', true);

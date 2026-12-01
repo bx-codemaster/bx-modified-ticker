@@ -6,7 +6,7 @@
  *
  * @package    BX Modified Ticker
  * @subpackage Filenames
- * @version    1.0.0
+ * @version    1.4.0
  * @author     benax
  * @copyright  2006-2026 benax
  * @license    GNU GPL v2.0

@@ -1,9 +1,9 @@
 <?php
 defined( '_VALID_XTC' ) or die( 'Direct Access to this location is not allowed.' );
 
-define('MODULE_BX_MODIFIED_TICKER_TEXT_TITLE', 'BX Modified Ticker');
+define('MODULE_BX_MODIFIED_TICKER_TITLE', 'BX Modified Ticker');
 
-define('MODULE_BX_MODIFIED_TICKER_TEXT_DESC','
+define('MODULE_BX_MODIFIED_TICKER_DESC','
 <details class="bxac-card">
   <summary class="bxac-summary" style="list-style: none;">
     <span class="bxac-arrow">▸</span>
@@ -21,8 +21,10 @@ define('MODULE_BX_MODIFIED_TICKER_STATUS_TITLE', 'Status');
 define('MODULE_BX_MODIFIED_TICKER_STATUS_DESC', 'Ticker im Shop anzeigen');
 define('MODULE_BX_MODIFIED_TICKER_VERSION_TITLE', 'Version');
 define('MODULE_BX_MODIFIED_TICKER_VERSION_DESC', 'Aktuelle Version des Moduls');
-define('MODULE_BX_MODIFIED_TICKER_CONFIG_ID_TITLE', 'Konfigurations-ID');
-define('MODULE_BX_MODIFIED_TICKER_CONFIG_ID_DESC', 'ID der Modulkategorie in der Konfiguration');
+define('MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID_TITLE', 'Konfigurations-ID');
+define('MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID_DESC', 'ID der Modulkategorie in der Konfiguration');
+define('MODULE_BX_MODIFIED_TICKER_SCHEMA_VERSION_TITLE', 'Schema-Version');
+define('MODULE_BX_MODIFIED_TICKER_SCHEMA_VERSION_DESC', 'Aktuelle Schema-Version des Moduls');
 
 define('BX_TICKER_SPEED_TITLE', 'Tempo (px/s)');
 define('BX_TICKER_SPEED_DESC', 'Geschwindigkeit in Pixel pro Sekunde. Bleibt bei jeder Textmenge gleich.');
@@ -55,6 +57,13 @@ define('BX_TICKER_COLOR_BG_DESC', 'Hex-Wert, z. B. #ffffff.');
 define('BX_TICKER_COLOR_TEXT_TITLE', 'Farbe Text');
 define('BX_TICKER_COLOR_TEXT_DESC', 'Hex-Wert, z. B. #14181f.');
 define('BX_TICKER_COLOR_ACCENT_TITLE', 'Farbe Akzent');
-define('BX_TICKER_COLOR_ACCENT_DESC', 'Hex-Wert für den Punkt am Label.');
+define('BX_TICKER_COLOR_ACCENT_DESC', 'Hex-Wert für den Punkt am Label und Links bei Hover.');
 define('BX_TICKER_COLOR_LINE_TITLE', 'Farbe Linien');
 define('BX_TICKER_COLOR_LINE_DESC', 'Hex-Wert für Rahmenlinien.');
+
+// Update-Meldungen
+define('MODULE_BX_MODIFIED_TICKER_UPDATE_AVAILABLE', 'Version %s ist verfügbar. Vorhandene Moduldateien werden vor dem Update gesichert.');
+define('MODULE_BX_MODIFIED_TICKER_UPDATE_BUTTON', 'Auf Version %s aktualisieren');
+define('MODULE_BX_MODIFIED_TICKER_UPDATE_CONFIRM', 'Soll das Modul jetzt auf Version %s aktualisiert werden?');
+define('MODULE_BX_MODIFIED_TICKER_UPDATE_NOT_INSTALLABLE', 'Das Release ist noch nicht installierbar.');
+define('MODULE_BX_MODIFIED_TICKER_UPDATE_CHECK', 'Jetzt auf Updates prüfen');

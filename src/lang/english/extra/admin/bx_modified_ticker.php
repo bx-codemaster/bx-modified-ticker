@@ -9,6 +9,7 @@ define('MODULE_BX_MODIFIED_TICKER_SAVE', 'Save');
 define('MODULE_BX_MODIFIED_TICKER_SAVING', 'Saving …');
 define('MODULE_BX_MODIFIED_TICKER_SAVED', 'Saved');
 define('MODULE_BX_MODIFIED_TICKER_SAVE_ERROR', 'Error while saving');
+define('MODULE_BX_MODIFIED_TICKER_TOO_MANY_ITEMS', 'A maximum of 100 messages can be saved.');
 define('MODULE_BX_MODIFIED_TICKER_PREVIEW', '<b>Preview</b> Changes take effect immediately. Use the tabs to switch the language of the texts.');
 define('MODULE_BX_MODIFIED_TICKER_PRESENTATION', 'Presentation');
 define('MODULE_BX_MODIFIED_TICKER_HOVER', 'Pause on Hover');
@@ -38,7 +39,7 @@ define('MODULE_BX_MODIFIED_TICKER_LABEL', 'Label');
 define('MODULE_BX_MODIFIED_TICKER_HINT', 'Reduced motion is always respected and cannot be disabled.');
 define('MODULE_BX_MODIFIED_TICKER_MESSAGE', 'Messages');
 define('MODULE_BX_MODIFIED_TICKER_ADD_MESSAGE', '+ Add Message');
-define('MODULE_BX_MODIFIED_TICKER_HINT_ORDER', 'Order by dragging the handle or using the arrow keys. If a text is missing in the selected language, the German one will be used.');
+define('MODULE_BX_MODIFIED_TICKER_HINT_ORDER', 'Order by dragging the handle or using the arrow keys. If a text is missing in the selected language, the shop default language will be used.');
 define('MODULE_BX_MODIFIED_TICKER_HINT_JSON', 'Values as the module actually stores them.');
 
 define('MODULE_BX_MODIFIED_TICKER_SPEED', 'Speed');

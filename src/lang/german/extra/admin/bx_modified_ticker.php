@@ -9,6 +9,7 @@ define('MODULE_BX_MODIFIED_TICKER_SAVE', 'Speichern');
 define('MODULE_BX_MODIFIED_TICKER_SAVING', 'Speichert …');
 define('MODULE_BX_MODIFIED_TICKER_SAVED', 'Gespeichert');
 define('MODULE_BX_MODIFIED_TICKER_SAVE_ERROR', 'Fehler beim Speichern');
+define('MODULE_BX_MODIFIED_TICKER_TOO_MANY_ITEMS', 'Es können höchstens 100 Meldungen gespeichert werden.');
 define('MODULE_BX_MODIFIED_TICKER_PREVIEW', '<b>Vorschau</b>Änderungen wirken sofort. Über den Tabs wechselst du die Sprache der Texte.');
 define('MODULE_BX_MODIFIED_TICKER_PRESENTATION', 'Darstellung');
 define('MODULE_BX_MODIFIED_TICKER_HOVER', 'Pause bei Hover');
@@ -38,7 +39,7 @@ define('MODULE_BX_MODIFIED_TICKER_LABEL', 'Label');
 define('MODULE_BX_MODIFIED_TICKER_HINT', 'Reduzierte Bewegung wird immer respektiert und ist nicht abschaltbar.');
 define('MODULE_BX_MODIFIED_TICKER_MESSAGE', 'Meldungen');
 define('MODULE_BX_MODIFIED_TICKER_ADD_MESSAGE', '+ Meldung hinzufügen');
-define('MODULE_BX_MODIFIED_TICKER_HINT_ORDER', 'Reihenfolge per Ziehen am Griff oder mit Pfeiltasten. Fehlt ein Text in der gewählten Sprache, wird der deutsche verwendet.');
+define('MODULE_BX_MODIFIED_TICKER_HINT_ORDER', 'Reihenfolge per Ziehen am Griff oder mit Pfeiltasten. Fehlt ein Text in der gewählten Sprache, wird die Shop-Standardsprache verwendet.');
 define('MODULE_BX_MODIFIED_TICKER_HINT_JSON', 'Werte, wie das Modul sie speichert.');
 
 define('MODULE_BX_MODIFIED_TICKER_SPEED', 'Geschwindigkeit');

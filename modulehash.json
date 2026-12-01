@@ -3,20 +3,21 @@
     "scopes": {
         "shop-root": {
             "hashes": {
-                "/admin/bx_modified_ticker.php": "bc0154fab6553e834335c5301dc316a9",
+                "/admin/bx_modified_ticker.php": "d32e162754d15ec5d2bf8111bd32d137",
                 "/admin/images/icons/heading/bx_modified_ticker.png": "9893f0c7feaa9644f7368b106ce04b08",
-                "/admin/includes/extra/css/bx_modified_ticker.php": "fc64a54c98a2f50f61b8013644ca789e",
-                "/admin/includes/extra/filenames/bx_modified_ticker.php": "5aabcca8d58c630904509ef4b4faa0bb",
-                "/admin/includes/extra/functions/bx_modified_ticker.php": "acf5f456b1d0845083dc4558bc5d1280",
-                "/admin/includes/extra/javascript/bx_modified_ticker.php": "ad3761b6badce4ae9cef858ae8f7ba8a",
+                "/admin/includes/classes/BX/Github/BxModifiedTickerMigrations.php": "1ce430ee798587333eed57ef94f2645c",
+                "/admin/includes/extra/bx_config/bx_modules/bx_modified_ticker.php": "a34b73f70755334d0d5b835b94be9071",
+                "/admin/includes/extra/css/bx_modified_ticker.php": "05fc5daae006ea3f409a4dec8067e737",
+                "/admin/includes/extra/filenames/bx_modified_ticker.php": "f3d8e014e0b6c25744de00ce6e1db735",
+                "/admin/includes/extra/javascript/bx_modified_ticker.php": "1a8d91b734b328e18e4516bc4581193c",
                 "/admin/includes/extra/menu/bx_modified_ticker.php": "fba1f8a2d9be2ffd3db3b9c1e3ce7e16",
-                "/admin/includes/modules/system/bx_modified_ticker.php": "70e7945d11023bc271876f797106b661",
-                "/includes/extra/header/header_body/bx_modified_ticker.php": "dd58bf59f037b940e3ecbeaf2e00eb91",
-                "/includes/extra/header/header_head/bx_modified_ticker.php": "bed844ca10048e9efbac4ad847883ada",
-                "/lang/english/extra/admin/bx_modified_ticker.php": "2540c0b6d48ac65dcdeab0269067ee15",
-                "/lang/english/modules/system/bx_modified_ticker.php": "e839c42a2e5a263c45706943a7e68e39",
-                "/lang/german/extra/admin/bx_modified_ticker.php": "95c2083944c659478aa1416314bbe0ab",
-                "/lang/german/modules/system/bx_modified_ticker.php": "8f59a457caec4bc6b27e3c49ea7c9ef4"
+                "/admin/includes/modules/system/bx_modified_ticker.php": "116f399738657c3e8266ea739e43789d",
+                "/includes/extra/header/header_body/bx_modified_ticker.php": "bc15fd19c819d1f26d9a015138a9104f",
+                "/includes/extra/header/header_head/bx_modified_ticker.php": "db689befccc1c1b381bad7b85fef90a5",
+                "/lang/english/extra/admin/bx_modified_ticker.php": "1ebaf0d137e10d01d3c8a486e6a7d124",
+                "/lang/english/modules/system/bx_modified_ticker.php": "9a1a56f0656ba7daf57a5a03ecaf6e09",
+                "/lang/german/extra/admin/bx_modified_ticker.php": "0803a3c323eac0e4572772e5c7f124cc",
+                "/lang/german/modules/system/bx_modified_ticker.php": "2a3c8b6c94fc6addc101ea222f0cd91b"
             }
         },
         "shop-vendor-mmlc": {

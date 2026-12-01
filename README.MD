@@ -5,7 +5,7 @@ Konfigurierbare, mehrsprachige Laufschrift (News-Ticker) für **modified eCommer
 ## Features
 
 ### Meldungsverwaltung
-- Beliebig viele Ticker-Meldungen, sortierbar per Drag & Drop oder Pfeiltasten.
+- Bis zu 100 Ticker-Meldungen, sortierbar per Drag & Drop oder Pfeiltasten.
 - Jede Meldung einzeln aktivierbar/deaktivierbar.
 - Mehrsprachige Texte je Meldung – fehlt eine Übersetzung, greift automatisch die Shop-Standardsprache als Fallback.
 - Optionaler Link je Meldung (nur relative Pfade oder `http(s)://` werden akzeptiert).
@@ -17,7 +17,7 @@ Konfigurierbare, mehrsprachige Laufschrift (News-Ticker) für **modified eCommer
 - Geschwindigkeit, Abstand, Schriftgröße, Innenabstand (Padding) und Kantenausblendung frei einstellbar.
 - Laufrichtung (links/rechts) und Position (oben im Textfluss oder unten fixiert am Bildschirmrand).
 - Schriftart (Shop-Schrift, System-Sans, Serif, Monospace) und Schriftschnitt (normal/halbfett/fett).
-- Farben für Hintergrund, Text, Akzent (Live-Punkt) und Trennlinien per Farbwähler.
+- Farben für Hintergrund, Text, Akzent (Live-Punkt und Links bei Hover) und Trennlinien per Farbwähler.
 - Pause bei Hover/Tastaturfokus umschaltbar.
 - Respektiert automatisch `prefers-reduced-motion` (nicht abschaltbar) – Animation wird für betroffene Nutzer deaktiviert.
 - Ticker-Dauer wird im Frontend automatisch anhand der tatsächlichen Textbreite berechnet, damit die Geschwindigkeit unabhängig von der Textmenge konstant bleibt.

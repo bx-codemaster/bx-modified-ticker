@@ -7,7 +7,7 @@
  *
  * @package    BX Modified Ticker
  * @subpackage CSS
- * @version    1.0.0
+ * @version    1.4.0
  * @author     benax
  * @copyright  2006-2026 benax
  * @license    GNU GPL v2.0
@@ -295,7 +295,8 @@ if ( defined('MODULE_BX_MODIFIED_TICKER_STATUS') &&
   animation-direction: reverse;
 }
 
-.bx-ticker.pause:hover .bx-ticker-group {
+.bx-ticker.pause:hover .bx-ticker-group,
+.bx-ticker.pause:focus-within .bx-ticker-group {
   animation-play-state: paused;
 }
 

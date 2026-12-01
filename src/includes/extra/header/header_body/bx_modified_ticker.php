@@ -12,7 +12,7 @@
  *
  * @package    BX Modified Ticker
  * @subpackage Frontend Ausgabe
- * @version    1.0.0
+ * @version    1.4.0
  * @author     benax
  * @license    GNU GPL v2.0
  */

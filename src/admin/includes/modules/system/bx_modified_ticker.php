@@ -37,7 +37,7 @@
 *
 * @package    BX Modified Ticker
 * @subpackage System Module
-* @version    1.3.0
+* @version    1.4.0
 * @author     benax
 * @license    GNU General Public License v2.0
 */
@@ -78,28 +78,19 @@ class bx_modified_ticker {
     'BX_TICKER_DIRECTION'    => array('left',    "xtc_cfg_select_option(array('left', 'right'), "),
     'BX_TICKER_POSITION'     => array('top',     "xtc_cfg_select_option(array('top', 'bottom'), "),
     'BX_TICKER_TYPE'         => array('standard', "xtc_cfg_select_option(array('standard', 'smarty'), "),
-    'BX_TICKER_COLOR_BG'     => array('#ffffff', ''),
-    'BX_TICKER_COLOR_TEXT'   => array('#14181f', ''),
-    'BX_TICKER_COLOR_ACCENT' => array('#e5322d', ''),
+    'BX_TICKER_COLOR_BG'     => array('#af417e', ''),
+    'BX_TICKER_COLOR_TEXT'   => array('#ffffff', ''),
+    'BX_TICKER_COLOR_ACCENT' => array('#13dd35', ''),
     'BX_TICKER_COLOR_LINE'   => array('#dfe4ea', ''),
   );
 
   public function __construct() {
-    // Bootstrap-Logik für Übergangsphase: zentraler Updater bevorzugt, eigene Kopie nur als Fallback
     if (!class_exists(BxGithubModuleUpdater::class)) {
       $bootstrapPath = DIR_FS_ADMIN . 'includes/classes/BX/Github/BxGithubModuleUpdater.php';
       if (!is_file($bootstrapPath)) {
         throw new RuntimeException('bx-module-updater ist nicht installiert.');
       }
       require_once $bootstrapPath;
-    } elseif (
-      defined(BxGithubModuleUpdater::class . '::VERSION')
-      && version_compare(BxGithubModuleUpdater::VERSION, '1.1.0', '>')
-    ) {
-      // Zentrale Version ist neuer -> eigene Kopie NICHT laden (wird gar nicht mehr ausgeliefert)
-    } else {
-      // Fallback: eigene Kopie laden (für Installationen ohne zentralen Updater)
-      require_once DIR_FS_ADMIN . 'includes/classes/BX/Github/BxGithubModuleUpdater.php';
     }
 
     $migrationFile = DIR_FS_ADMIN
@@ -109,9 +100,9 @@ class bx_modified_ticker {
     }
 
     $this->code        = 'bx_modified_ticker';
-    $this->version     = '1.3.0';
-    $this->title       = defined('MODULE_BX_MODIFIED_TICKER_TEXT_TITLE') ? MODULE_BX_MODIFIED_TICKER_TEXT_TITLE : '';
-    $this->description = defined('MODULE_BX_MODIFIED_TICKER_TEXT_DESC') ? MODULE_BX_MODIFIED_TICKER_TEXT_DESC : '';
+    $this->version     = '1.4.0';
+    $this->title       = defined('MODULE_BX_MODIFIED_TICKER_TITLE') ? MODULE_BX_MODIFIED_TICKER_TITLE : '';
+    $this->description = defined('MODULE_BX_MODIFIED_TICKER_DESC') ? MODULE_BX_MODIFIED_TICKER_DESC : '';
     $this->sort_order  = defined('MODULE_BX_MODIFIED_TICKER_SORT_ORDER') ? (int)MODULE_BX_MODIFIED_TICKER_SORT_ORDER : 0;
     $this->enabled     = (defined('MODULE_BX_MODIFIED_TICKER_STATUS') && MODULE_BX_MODIFIED_TICKER_STATUS == 'True');
     $this->development_status = 'd';
@@ -229,9 +220,9 @@ class bx_modified_ticker {
 
     // Modul-Grundwerte in Gruppe 6 (wie bei allen System-Modulen)
     $module_keys = array(
-      'MODULE_BX_MODIFIED_TICKER_STATUS'    => array('True',            "xtc_cfg_select_option(array('True', 'False'), "),
-      'MODULE_BX_MODIFIED_TICKER_VERSION'   => array($this->version,    ''),
-      'MODULE_BX_MODIFIED_TICKER_CONFIG_ID' => array((string)$group_id, 'bx_configuration_field_version('),
+      'MODULE_BX_MODIFIED_TICKER_STATUS'          => array('True', "xtc_cfg_select_option(array('True', 'False'), "),
+      'MODULE_BX_MODIFIED_TICKER_VERSION'         => array($this->version, 'xtc_convert_value('),
+      'MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID' => array((string)$group_id, 'xtc_convert_value('),
     );
     $sort = 1;
     foreach ($module_keys as $key => $def) {
@@ -336,8 +327,8 @@ class bx_modified_ticker {
   }
 
   public function remove(): void {
-    if (defined('MODULE_BX_MODIFIED_TICKER_CONFIG_ID')) {
-      xtc_db_query("DELETE FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = '" . (int)MODULE_BX_MODIFIED_TICKER_CONFIG_ID . "'");
+    if (defined('MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID')) {
+      xtc_db_query("DELETE FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = '" . (int)MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID . "'");
     }
 
     $configuration_keys = array_merge($this->keys(), $this->keys2());
@@ -356,7 +347,8 @@ class bx_modified_ticker {
     $key = array(
         'MODULE_BX_MODIFIED_TICKER_STATUS',
         'MODULE_BX_MODIFIED_TICKER_VERSION',
-        'MODULE_BX_MODIFIED_TICKER_CONFIG_ID',
+        'MODULE_BX_MODIFIED_TICKER_CONFIG_GROUP_ID',
+        'MODULE_BX_MODIFIED_TICKER_SCHEMA_VERSION',
       );
     return $key;
   }
@@ -383,11 +375,11 @@ class bx_modified_ticker {
     $dirs_and_files = array();
 
     $dirs_and_files[] = DIR_FS_ADMIN . 'images/icons/heading/bx_modified_ticker.png';
+    $dirs_and_files[] = DIR_FS_ADMIN . 'includes/classes/BX/Github/BxModifiedTickerMigrations.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'includes/extra/css/bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'includes/extra/javascript/bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'includes/extra/filenames/bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'includes/extra/menu/bx_modified_ticker.php';
-    $dirs_and_files[] = DIR_FS_ADMIN . 'includes/extra/functions/bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_ADMIN . 'includes/modules/system/bx_modified_ticker.php';
     $dirs_and_files[] = DIR_FS_CATALOG . 'cache/bx_github_updater/bx-modified-ticker';
@@ -419,10 +411,10 @@ class bx_modified_ticker {
   {
     if ($this->githubUpdater === null) {
       $this->githubUpdater = new BxGithubModuleUpdater(array(
+        'module_prefix'   => 'BX_MODIFIED_TICKER',
         'owner'           => 'bx-codemaster',
         'repo'            => 'bx-modified-ticker',
         'module_name'     => 'bx-modified-ticker',
-        'module_prefix'   => 'BX_MODIFIED_TICKER',
         'admin_dir'       => DIR_ADMIN,
         'public_key'      => 'xG6mrEKk81LUxWyTIpFodXsQbp2k9rKXhPX5dUPnhdc=',
         'allowed_paths'   => array(
@@ -430,7 +422,6 @@ class bx_modified_ticker {
           'admin/includes/extra/javascript',
           'admin/includes/extra/filenames',
           'admin/includes/extra/menu',
-          'admin/includes/extra/functions',
           'admin/includes/modules/system',
           'admin/images/icons/heading',
           'admin',
@@ -456,12 +447,9 @@ class bx_modified_ticker {
     $formStart   = '';
     $formEnd     = '';
     $actionField = ' name="bx_updater_action" value="install"';
+
     if ($standaloneForm) {
-      $formStart = xtc_draw_form(
-        'bx_modified_ticker_update',
-        FILENAME_MODULE_EXPORT,
-        'set=system&module=' . $this->code . '&action=custom'
-      );
+      $formStart = xtc_draw_form('bx_modified_ticker_update', FILENAME_MODULE_EXPORT, 'set=system&module=' . $this->code . '&action=custom');
       $formEnd = '</form>';
       $actionField = '';
     }

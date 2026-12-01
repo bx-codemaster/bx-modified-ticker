@@ -9,7 +9,7 @@
  *
  * @package    BX Modified Ticker
  * @subpackage Frontend CSS
- * @version    1.0.0
+ * @version    1.4.0
  * @author     benax
  * @license    GNU GPL v2.0
  */
@@ -26,10 +26,9 @@ if (defined('MODULE_BX_MODIFIED_TICKER_STATUS') && (string)MODULE_BX_MODIFIED_TI
 ?>
 <style>
 :root {
-  --bx-bg: <?php echo (defined('BX_TICKER_COLOR_BG') ? BX_TICKER_COLOR_BG : '#ffffff'); ?>;
-  --bx-ink: <?php echo (defined('BX_TICKER_COLOR_TEXT') ? BX_TICKER_COLOR_TEXT : '#14181f'); ?>;
-  --bx-accent: <?php echo (defined('BX_TICKER_COLOR_ACCENT') ? BX_TICKER_COLOR_ACCENT : '#af417e'); ?>;
-  --bx-accent-secondary: <?php echo (defined('BX_TICKER_COLOR_ACCENT_SECONDARY') ? BX_TICKER_COLOR_ACCENT_SECONDARY : '#21e773'); ?>;
+  --bx-bg: <?php echo (defined('BX_TICKER_COLOR_BG') ? BX_TICKER_COLOR_BG : '#af417e'); ?>;
+  --bx-ink: <?php echo (defined('BX_TICKER_COLOR_TEXT') ? BX_TICKER_COLOR_TEXT : '#ffffff'); ?>;
+  --bx-accent: <?php echo (defined('BX_TICKER_COLOR_ACCENT') ? BX_TICKER_COLOR_ACCENT : '#13dd35'); ?>;
   --bx-line: <?php echo (defined('BX_TICKER_COLOR_LINE') ? BX_TICKER_COLOR_LINE : '#dfe4ea'); ?>;
   --bx-gap: <?php echo (defined('BX_TICKER_GAP') ? BX_TICKER_GAP : 3); ?>rem;
   --bx-size: <?php echo (defined('BX_TICKER_FONT_SIZE') ? BX_TICKER_FONT_SIZE : 15); ?>px;
@@ -59,7 +58,7 @@ if (defined('MODULE_BX_MODIFIED_TICKER_STATUS') && (string)MODULE_BX_MODIFIED_TI
   font-weight: var(--bx-weight, 400);
 }
 .bx-ticker a:hover {
-  color: var(--bx-accent-secondary) !important;
+  color: var(--bx-accent) !important;
 }
 
 .bx-ticker-label {
@@ -117,7 +116,8 @@ if (defined('MODULE_BX_MODIFIED_TICKER_STATUS') && (string)MODULE_BX_MODIFIED_TI
   animation-direction: reverse;
 }
 
-.bx-ticker.pause:hover .bx-ticker-group {
+.bx-ticker.pause:hover .bx-ticker-group,
+.bx-ticker.pause:focus-within .bx-ticker-group {
   animation-play-state: paused;
 }
 
