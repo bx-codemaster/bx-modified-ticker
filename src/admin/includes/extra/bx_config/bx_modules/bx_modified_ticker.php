@@ -10,9 +10,10 @@ return [
     'repo'         => 'bx-modified-ticker',
     'key'          => 'xG6mrEKk81LUxWyTIpFodXsQbp2k9rKXhPX5dUPnhdc=',
     'allowed_paths' => [
-        'admin',
+        'admin/bx_modified_ticker.php',
         'admin/images/icons/heading',
-        'admin/includes/classes/BX/Github',
+        'admin/includes/classes/BX/Github/BxModifiedTickerMigrations.php',
+        'admin/includes/extra/bx_config/bx_modules/bx_modified_ticker.php',
         'admin/includes/extra/css',
         'admin/includes/extra/filenames',
         'admin/includes/extra/javascript',

@@ -100,7 +100,7 @@ class bx_modified_ticker {
     }
 
     $this->code        = 'bx_modified_ticker';
-    $this->version     = '1.4.0';
+    $this->version     = defined('MODULE_BX_MODIFIED_TICKER_VERSION') ? MODULE_BX_MODIFIED_TICKER_VERSION : '1.4.0';
     $this->title       = defined('MODULE_BX_MODIFIED_TICKER_TITLE') ? MODULE_BX_MODIFIED_TICKER_TITLE : '';
     $this->description = defined('MODULE_BX_MODIFIED_TICKER_DESC') ? MODULE_BX_MODIFIED_TICKER_DESC : '';
     $this->sort_order  = defined('MODULE_BX_MODIFIED_TICKER_SORT_ORDER') ? (int)MODULE_BX_MODIFIED_TICKER_SORT_ORDER : 0;
@@ -166,10 +166,11 @@ class bx_modified_ticker {
   }
 
   public function display(): array {
-    $manage = defined('MODULE_BX_MODIFIED_TICKER_BUTTON_MANAGE') ? MODULE_BX_MODIFIED_TICKER_BUTTON_MANAGE : 'Ticker';
-    $txt = $this->createUpdateNotice() . '<br /><div align="center">' . xtc_button(BUTTON_SAVE) .
-      xtc_button_link(BUTTON_CANCEL, xtc_href_link(FILENAME_MODULE_EXPORT, 'set=' . $_GET['set'] . '&module=' . $this->code)) .
-      xtc_button_link($manage, xtc_href_link('bx_modified_ticker.php')) . '</div>';
+    $txt = $this->createUpdateNotice() 
+         . '<br /><div align="center">' 
+         . xtc_button(BUTTON_SAVE) 
+         . xtc_button_link(BUTTON_CANCEL, xtc_href_link(FILENAME_MODULE_EXPORT, 'set=' . $_GET['set'] . '&module=' . $this->code)) 
+         . xtc_button_link(MODULE_BX_MODIFIED_TICKER_BUTTON_MANAGE, xtc_href_link('bx_modified_ticker.php')) . '</div>';
     return array('text' => $txt);
   }
 
@@ -316,12 +317,13 @@ class bx_modified_ticker {
     $schemaSortOrder = ((int) ($schemaSort['max_sort_order'] ?? 0)) + 1;
 
     xtc_db_query("INSERT INTO " . TABLE_CONFIGURATION . "
-                  (configuration_key, configuration_value, configuration_group_id, sort_order, date_added)
+                  (configuration_key, configuration_value, configuration_group_id, sort_order, set_function, date_added)
                   VALUES (
                     'MODULE_BX_MODIFIED_TICKER_SCHEMA_VERSION',
                     '1.3.0',
                     " . (int)$group_id . ",
                     " . $schemaSortOrder . ",
+                    'xtc_convert_value(',
                     NOW()
                   )");
   }
@@ -418,13 +420,15 @@ class bx_modified_ticker {
         'admin_dir'       => DIR_ADMIN,
         'public_key'      => 'xG6mrEKk81LUxWyTIpFodXsQbp2k9rKXhPX5dUPnhdc=',
         'allowed_paths'   => array(
+          'admin/bx_modified_ticker.php',
+          'admin/includes/classes/BX/Github/BxModifiedTickerMigrations.php',
+          'admin/includes/extra/bx_config/bx_modules/bx_modified_ticker.php',
           'admin/includes/extra/css',
           'admin/includes/extra/javascript',
           'admin/includes/extra/filenames',
           'admin/includes/extra/menu',
           'admin/includes/modules/system',
           'admin/images/icons/heading',
-          'admin',
           'includes/extra/header/header_body',
           'includes/extra/header/header_head',
           'lang/english/extra/admin',

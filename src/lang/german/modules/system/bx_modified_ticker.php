@@ -4,7 +4,7 @@ defined( '_VALID_XTC' ) or die( 'Direct Access to this location is not allowed.'
 define('MODULE_BX_MODIFIED_TICKER_TITLE', 'BX Modified Ticker');
 
 define('MODULE_BX_MODIFIED_TICKER_DESC','
-<details class="bxac-card">
+<details class="bxac-card" open>
   <summary class="bxac-summary" style="list-style: none;">
     <span class="bxac-arrow">▸</span>
     ' . xtc_image(DIR_WS_ICONS.'heading/bx_modified_ticker.png', 'BX Modified Ticker') . '

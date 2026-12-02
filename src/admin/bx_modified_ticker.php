@@ -198,7 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['bx_ticker_action'] ?? '') 
 
   // ---- Schreiben (in einer Transaktion) ----
   try {
-    bx_ticker_db_query_checked("BEGIN TRANSACTION");
+    bx_ticker_db_query_checked("START TRANSACTION");
     foreach ($config_values as $config_key => $config_value) {
       bx_ticker_db_query_checked("UPDATE " . TABLE_CONFIGURATION . "
                        SET configuration_value = '" . xtc_db_input($config_value) . "', last_modified = now()
@@ -369,6 +369,7 @@ $messageStack->output();
 
         <section class="bx-main-content bxa">
 
+          <div id="bxa-toast" role="status"></div>
           <div class="bx-headboard bxa-headboard">
             <strong><?php echo MODULE_BX_MODIFIED_TICKER; ?></strong>
             <div class="bxa-tools">
@@ -464,7 +465,6 @@ $messageStack->output();
                 <details><summary><?php echo MODULE_BX_MODIFIED_TICKER_HINT_JSON; ?></summary><pre id="bxa-json"></pre></details>
               </section>
             </div>
-            <div id="bxa-toast" role="status"></div>
             </div> <!-- .bxa-body -->
 
           </article> <!-- bx-panel -->

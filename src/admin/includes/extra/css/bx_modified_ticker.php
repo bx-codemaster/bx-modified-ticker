@@ -567,10 +567,15 @@ section > .bxa-row.bxa-plain {
   color: var(--bxa-mut);
 }
 
+.bx-main-content.bxa {
+  position: relative;
+}
+
 .bxa #bxa-toast {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .5rem);
+  max-width: 100%;
   background: var(--bxa-acc);
   color: var(--bxa-accInk);
   padding: .6rem 1rem;
